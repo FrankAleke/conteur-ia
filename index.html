@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Conteur IA</title>
+<style>
+:root{--ink:#0e1a2b;--panel:#16263c;--line:#2a4060;--paper:#f3ead8;--mute:#a7b3c4;--ochre:#d6a23a;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--ink);color:var(--paper);font:16px/1.5 system-ui,-apple-system,Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:20px 18px 40px}
+h1{font:700 30px/1.15 Georgia,"Times New Roman",serif;margin:8px 0 4px}
+.lead{color:var(--mute);margin:0 0 20px}
+label{display:block;font-weight:600;margin:16px 0 6px}
+textarea,input{width:100%;background:var(--panel);color:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit}
+textarea{min-height:220px;resize:vertical;font-family:Georgia,serif;font-size:17px;line-height:1.55}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:14px 16px;width:100%;margin-top:12px}
+.go{background:var(--ochre);color:#1b1305}
+#status{color:var(--mute);min-height:1.5em;margin-top:14px}
+#player{position:fixed;inset:0;background:#000;display:none;z-index:9}
+#player.on{display:block}
+#img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#sub{position:absolute;left:0;right:0;bottom:0;padding:70px 18px calc(84px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,rgba(0,0,0,.88) 45%);font:20px/1.45 Georgia,serif;text-shadow:0 1px 3px #000}
+#bar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}
+#bar button{margin:0;padding:12px 0;background:rgba(14,26,43,.9);color:var(--paper);flex:1}
+#count{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:14px;background:rgba(0,0,0,.55);padding:4px 10px;border-radius:99px;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Conteur IA</h1>
+  <p class="lead">Écris une idée ou colle une histoire : l’app l’illustre et la raconte à voix haute.</p>
+  <label for="story">Idée ou histoire</label>
+  <textarea id="story" placeholder="Une idée (« Mansa Moussa et son pèlerinage ») ou une histoire complète. Sépare les scènes par une ligne vide."></textarea>
+  <button class="go" id="write">Écrire l’histoire avec l’IA</button>
+  <label for="style">Style des images</label>
+  <input id="style" value="illustration cinématographique, lumière dramatique, très détaillée">
+  <button class="go" id="play">Lire avec images et voix</button>
+  <p id="status"></p>
+  <noscript><p>Ce lecteur bloque le JavaScript : les boutons ne marchent pas. Ouvre le fichier dans Chrome, ou installe l’APK.</p></noscript>
+</main>
+<div id="player">
+  <img id="img" alt="">
+  <div id="count"></div>
+  <div id="sub"></div>
+  <div id="bar">
+    <button id="prev" aria-label="Scène précédente">‹</button>
+    <button id="pause">Pause</button>
+    <button id="next" aria-label="Scène suivante">›</button>
+    <button id="close">Fermer</button>
+  </div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let scenes=[],idx=0,playing=false,token=0,timer=0;
+const say=t=>{$("status").textContent=t};
+const hasTTS="speechSynthesis" in window;
+window.onerror=(m,src,l)=>{say("Erreur dans l’app : "+m+" (ligne "+l+")")};
+say("Application prête.");
+
+function split(text){
+  let s=text.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);
+  if(s.length<2){
+    const sent=text.split(/(?<=[.!?])\s+/).filter(Boolean);
+    s=[];
+    for(let i=0;i<sent.length;i+=2)s.push(sent.slice(i,i+2).join(" "));
+  }
+  return s;
+}
+const url=(s,i)=>"https://image.pollinations.ai/prompt/"+encodeURIComponent($("style").value+", "+s.slice(0,220))+"?width=720&height=1280&nologo=true&seed="+(i+7);
+
+function mute(){token++;clearTimeout(timer);if(hasTTS)speechSynthesis.cancel()}
+function stop(){playing=false;mute();$("player").classList.remove("on")}
+
+function speak(text,done){
+  clearTimeout(timer);
+  const wait=()=>{timer=setTimeout(done,Math.max(3000,text.length*70))};
+  if(!hasTTS){wait();return}
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang="fr-FR";u.rate=0.95;u.onend=done;u.onerror=wait;
+  speechSynthesis.speak(u);
+}
+
+function show(i){
+  if(i<0||i>=scenes.length){stop();return}
+  idx=i;
+  const my=++token,s=scenes[i];
+  $("img").src=url(s,i);
+  $("sub").textContent=s;
+  $("count").textContent=(i+1)+" / "+scenes.length;
+  if(i+1<scenes.length)new Image().src=url(scenes[i+1],i+1);
+  if(playing)speak(s,()=>{if(my===token&&playing)show(i+1)});
+}
+
+$("write").onclick=async()=>{
+  const idea=$("story").value.trim();
+  if(!idea){say("Écris d’abord une idée.");return}
+  say("L’IA écrit l’histoire, cela peut prendre une minute…");
+  const q="Écris en français une histoire captivante en 6 à 8 scènes de 2 à 3 phrases sur : "+idea+". Sépare les scènes par une ligne vide. Pas de titre, pas de numéros, pas de commentaire.";
+  try{
+    const r=await fetch("https://text.pollinations.ai/"+encodeURIComponent(q));
+    if(!r.ok)throw new Error(r.status);
+    $("story").value=(await r.text()).trim();
+    say("Histoire prête. Relis-la, corrige-la si tu veux, puis lance la lecture.");
+  }catch(e){
+    say("L’IA gratuite ne répond pas. Écris ou colle ton histoire (scènes séparées par une ligne vide), puis lance la lecture.");
+  }
+};
+
+$("play").onclick=()=>{
+  scenes=split($("story").value.trim());
+  if(!scenes.length){say("Écris ou colle une histoire d’abord.");return}
+  say("");
+  playing=true;
+  $("pause").textContent="Pause";
+  $("player").classList.add("on");
+  show(0);
+};
+$("pause").onclick=()=>{
+  playing=!playing;
+  $("pause").textContent=playing?"Pause":"Reprendre";
+  if(playing)show(idx);else mute();
+};
+$("next").onclick=()=>show(idx+1);
+$("prev").onclick=()=>show(Math.max(0,idx-1));
+$("close").onclick=stop;
+</script>
+</body>
+</html>
