@@ -13,10 +13,13 @@ jobs:
           distribution: temurin
           java-version: 17
       - run: npm init -y
-      - run: npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+      - run: npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6 @capacitor/share@6 @capacitor-community/text-to-speech@4
       - run: mkdir www && cp index.html www/
       - run: npx cap init "Conteur IA" com.frank.conteur --web-dir=www
       - run: npx cap add android
+      - name: Autoriser la synthèse vocale
+        run: |
+          sed -i 's#</manifest>#<queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries></manifest>#' android/app/src/main/AndroidManifest.xml
       - run: cd android && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
