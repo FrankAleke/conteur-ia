@@ -8,36 +8,74 @@
 :root{--ink:#0e1a2b;--panel:#16263c;--line:#2a4060;--paper:#f3ead8;--mute:#a7b3c4;--ochre:#d6a23a;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--ink);color:var(--paper);font:16px/1.5 system-ui,-apple-system,Roboto,sans-serif}
-main{max-width:640px;margin:0 auto;padding:20px 18px 40px}
+main{max-width:640px;margin:0 auto;padding:20px 18px 48px}
 h1{font:700 30px/1.15 Georgia,"Times New Roman",serif;margin:8px 0 4px}
-.lead{color:var(--mute);margin:0 0 20px}
+h2{font:700 21px/1.2 Georgia,"Times New Roman",serif;margin:32px 0 6px}
+.lead,.mute,small{color:var(--mute)}
+.lead{margin:0 0 20px}
 label{display:block;font-weight:600;margin:16px 0 6px}
-textarea,input{width:100%;background:var(--panel);color:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit}
+textarea,input,select{width:100%;background:var(--panel);color:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit}
+input[type=range]{padding:0}
 textarea{min-height:220px;resize:vertical;font-family:Georgia,serif;font-size:17px;line-height:1.55}
 button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:14px 16px;width:100%;margin-top:12px}
 .go{background:var(--ochre);color:#1b1305}
-#status{color:var(--mute);min-height:1.5em;margin-top:14px}
+.alt{background:transparent;color:var(--paper);border:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.grid button{margin:0;padding:12px 6px;font-size:14px}
+#meter,#status{color:var(--mute);min-height:1.5em;margin:8px 0 0}
+#extra{margin-top:12px;min-height:150px;font-size:15px}
+.row{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.info{flex:1;min-width:0}
+.info b,.info small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sm{width:auto;margin:0;padding:8px 12px;font-size:14px;background:var(--panel);color:var(--paper)}
+.del{background:transparent;color:#f0a0a0;border:1px solid var(--line)}
+[hidden]{display:none!important}
 #player{position:fixed;inset:0;background:#000;display:none;z-index:9}
 #player.on{display:block}
 #img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#sub{position:absolute;left:0;right:0;bottom:0;padding:70px 18px calc(84px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,rgba(0,0,0,.88) 45%);font:20px/1.45 Georgia,serif;text-shadow:0 1px 3px #000}
-#bar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}
-#bar button{margin:0;padding:12px 0;background:rgba(14,26,43,.9);color:var(--paper);flex:1}
-#count{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:14px;background:rgba(0,0,0,.55);padding:4px 10px;border-radius:99px;font-size:14px}
+#sub{position:absolute;left:0;right:0;bottom:0;padding:70px 18px calc(128px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,rgba(0,0,0,.88) 40%);font:20px/1.45 Georgia,serif;text-shadow:0 1px 3px #000}
+#bar{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}
+#bar button{margin:0;padding:11px 0;background:rgba(14,26,43,.92);color:var(--paper);flex:1 1 30%}
+#bar .w{flex:1 1 45%}
+#count{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:14px;background:rgba(0,0,0,.6);padding:4px 10px;border-radius:99px;font-size:14px}
 </style>
 </head>
 <body>
 <main>
   <h1>Conteur IA</h1>
   <p class="lead">Écris une idée ou colle une histoire : l’app l’illustre et la raconte à voix haute.</p>
+  <label for="title">Titre (facultatif)</label>
+  <input id="title" placeholder="Ex. : Mansa Moussa">
   <label for="story">Idée ou histoire</label>
   <textarea id="story" placeholder="Une idée (« Mansa Moussa et son pèlerinage ») ou une histoire complète. Sépare les scènes par une ligne vide."></textarea>
+  <p id="meter"></p>
   <button class="go" id="write">Écrire l’histoire avec l’IA</button>
-  <label for="style">Style des images</label>
-  <input id="style" value="illustration cinématographique, lumière dramatique, très détaillée">
+  <div class="grid">
+    <button class="alt" id="save">Enregistrer</button>
+    <button class="alt" id="copy">Copier</button>
+    <button class="alt" id="more">Continuer</button>
+  </div>
+  <label for="preset">Style des images</label>
+  <select id="preset">
+    <option value="illustration cinématographique, lumière dramatique, très détaillée">Cinématographique</option>
+    <option value="peinture à l’huile ancienne, style classique, tons chauds">Peinture ancienne</option>
+    <option value="dessin animé coloré, style livre pour enfants">Dessin animé</option>
+    <option value="photographie réaliste, lumière naturelle, haute définition">Photo réaliste</option>
+    <option value="anime japonais, couleurs vives, très détaillé">Anime</option>
+    <option value="gravure ancienne, encre noire sur papier jauni">Gravure ancienne</option>
+  </select>
+  <input id="style" aria-label="Style personnalisé" style="margin-top:8px">
+  <label for="voice">Voix</label>
+  <select id="voice"></select>
+  <label for="rate">Vitesse de lecture</label>
+  <input id="rate" type="range" min="0.6" max="1.4" step="0.05" value="0.95">
   <button class="go" id="play">Lire avec images et voix</button>
+  <button class="alt" id="yt">Titre et description YouTube</button>
   <p id="status"></p>
-  <noscript><p>Ce lecteur bloque le JavaScript : les boutons ne marchent pas. Ouvre le fichier dans Chrome, ou installe l’APK.</p></noscript>
+  <textarea id="extra" hidden readonly></textarea>
+  <h2>Mes histoires</h2>
+  <div id="lib"></div>
+  <noscript><p>Ce lecteur bloque le JavaScript : les boutons ne marchent pas. Installe l’APK.</p></noscript>
 </main>
 <div id="player">
   <img id="img" alt="">
@@ -47,16 +85,20 @@ button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:14px 16p
     <button id="prev" aria-label="Scène précédente">‹</button>
     <button id="pause">Pause</button>
     <button id="next" aria-label="Scène suivante">›</button>
-    <button id="close">Fermer</button>
+    <button id="redo" class="w">Autre image</button>
+    <button id="close" class="w">Fermer</button>
   </div>
 </div>
 <script>
 const $=id=>document.getElementById(id);
-let scenes=[],idx=0,playing=false,token=0,timer=0;
+let scenes=[],seeds=[],idx=0,playing=false,token=0,timer=0;
 const say=t=>{$("status").textContent=t};
 const hasTTS="speechSynthesis" in window;
+const KEY="conteur_ia_v2";
+let db={lib:[],draft:"",style:"",voice:"",rate:0.95};
+try{Object.assign(db,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){say("Sauvegarde impossible sur cet appareil.")}};
 window.onerror=(m,src,l)=>{say("Erreur dans l’app : "+m+" (ligne "+l+")")};
-say("Application prête.");
 
 function split(text){
   let s=text.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);
@@ -67,45 +109,123 @@ function split(text){
   }
   return s;
 }
-const url=(s,i)=>"https://image.pollinations.ai/prompt/"+encodeURIComponent($("style").value+", "+s.slice(0,220))+"?width=720&height=1280&nologo=true&seed="+(i+7);
+function meter(){
+  const t=$("story").value.trim();
+  if(!t){$("meter").textContent="";return}
+  const w=t.split(/\s+/).length;
+  $("meter").textContent=split(t).length+" scènes · environ "+Math.max(1,Math.round(w/140))+" min de narration";
+}
+function persist(){
+  db.draft=$("story").value;db.style=$("style").value;db.voice=$("voice").value;db.rate=+$("rate").value;
+  save();meter();
+}
+const url=(s,i)=>"https://image.pollinations.ai/prompt/"+encodeURIComponent($("style").value+", "+s.slice(0,220))+"?width=720&height=1280&nologo=true&seed="+(seeds[i]||i+7);
+
+function loadVoices(){
+  if(!hasTTS)return;
+  const sel=$("voice"),list=speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith("fr"));
+  sel.textContent="";
+  if(!list.length){const o=document.createElement("option");o.value="";o.textContent="Voix par défaut";sel.append(o);return}
+  list.forEach(v=>{const o=document.createElement("option");o.value=v.name;o.textContent=v.name;sel.append(o)});
+  if(list.some(v=>v.name===db.voice))sel.value=db.voice;
+}
 
 function mute(){token++;clearTimeout(timer);if(hasTTS)speechSynthesis.cancel()}
 function stop(){playing=false;mute();$("player").classList.remove("on")}
-
 function speak(text,done){
   clearTimeout(timer);
   const wait=()=>{timer=setTimeout(done,Math.max(3000,text.length*70))};
   if(!hasTTS){wait();return}
   speechSynthesis.cancel();
   const u=new SpeechSynthesisUtterance(text);
-  u.lang="fr-FR";u.rate=0.95;u.onend=done;u.onerror=wait;
+  u.lang="fr-FR";u.rate=+$("rate").value||0.95;
+  const v=speechSynthesis.getVoices().find(x=>x.name===$("voice").value);
+  if(v)u.voice=v;
+  u.onend=done;u.onerror=wait;
   speechSynthesis.speak(u);
 }
-
+const label=()=>(idx+1)+" / "+scenes.length;
+$("img").onload=()=>{$("count").textContent=label()};
+$("img").onerror=()=>{$("count").textContent=label()+" · image indisponible, essaie Autre image"};
 function show(i){
   if(i<0||i>=scenes.length){stop();return}
   idx=i;
   const my=++token,s=scenes[i];
   $("img").src=url(s,i);
   $("sub").textContent=s;
-  $("count").textContent=(i+1)+" / "+scenes.length;
+  $("count").textContent=label();
   if(i+1<scenes.length)new Image().src=url(scenes[i+1],i+1);
   if(playing)speak(s,()=>{if(my===token&&playing)show(i+1)});
 }
 
-$("write").onclick=async()=>{
-  const idea=$("story").value.trim();
-  if(!idea){say("Écris d’abord une idée.");return}
-  say("L’IA écrit l’histoire, cela peut prendre une minute…");
-  const q="Écris en français une histoire captivante en 6 à 8 scènes de 2 à 3 phrases sur : "+idea+". Sépare les scènes par une ligne vide. Pas de titre, pas de numéros, pas de commentaire.";
+async function ai(q,ok){
+  say("L’IA travaille, cela peut prendre une minute…");
   try{
     const r=await fetch("https://text.pollinations.ai/"+encodeURIComponent(q));
     if(!r.ok)throw new Error(r.status);
-    $("story").value=(await r.text()).trim();
-    say("Histoire prête. Relis-la, corrige-la si tu veux, puis lance la lecture.");
+    const m=ok((await r.text()).trim());
+    persist();
+    say(m||"C’est prêt. Relis le texte, corrige-le si tu veux.");
   }catch(e){
-    say("L’IA gratuite ne répond pas. Écris ou colle ton histoire (scènes séparées par une ligne vide), puis lance la lecture.");
+    say("L’IA gratuite ne répond pas. Écris ou colle ton texte toi-même (scènes séparées par une ligne vide).");
   }
+}
+$("write").onclick=()=>{
+  const idea=$("story").value.trim();
+  if(!idea){say("Écris d’abord une idée.");return}
+  ai("Écris en français une histoire captivante en 6 à 8 scènes de 2 à 3 phrases sur : "+idea+". Sépare les scènes par une ligne vide. Pas de titre, pas de numéros, pas de commentaire.",t=>{$("story").value=t});
+};
+$("more").onclick=()=>{
+  const cur=$("story").value.trim();
+  if(!cur){say("Écris ou génère d’abord un début d’histoire.");return}
+  ai("Voici le début d’une histoire :\n\n"+cur.slice(-1500)+"\n\nÉcris la suite en 4 à 6 scènes de 2 à 3 phrases, en français, dans le même style. Sépare les scènes par une ligne vide. Pas de titre, pas de numéros, pas de commentaire.",t=>{$("story").value=cur+"\n\n"+t});
+};
+$("yt").onclick=()=>{
+  const cur=$("story").value.trim();
+  if(!cur){say("Écris ou génère d’abord une histoire.");return}
+  ai("Voici une histoire :\n\n"+cur.slice(0,1500)+"\n\nPropose en français : 1) un titre YouTube accrocheur, 2) une description de 3 phrases, 3) 8 hashtags. Réponds uniquement avec ces trois éléments.",t=>{$("extra").value=t;$("extra").hidden=false;return "Titre et description prêts, en bas de la page. Touche le texte pour le copier."});
+};
+
+async function copy(t){
+  try{await navigator.clipboard.writeText(t);say("Copié.")}
+  catch(e){say("Copie impossible : sélectionne le texte et copie-le à la main.")}
+}
+$("copy").onclick=()=>{const t=$("story").value.trim();if(t)copy(t);else say("Rien à copier.")};
+$("extra").onclick=()=>copy($("extra").value);
+
+function renderLib(){
+  const box=$("lib");
+  box.textContent="";
+  if(!db.lib.length){
+    const p=document.createElement("p");p.className="mute";p.textContent="Aucune histoire enregistrée pour l’instant.";box.append(p);return;
+  }
+  db.lib.forEach(rec=>{
+    const row=document.createElement("div");row.className="row";
+    const info=document.createElement("div");info.className="info";
+    const b=document.createElement("b");b.textContent=rec.title;
+    const d=document.createElement("small");d.textContent=rec.date||"";
+    info.append(b,d);
+    const o=document.createElement("button");o.className="sm";o.textContent="Ouvrir";
+    o.onclick=()=>{
+      $("story").value=rec.text;$("style").value=rec.style||$("preset").value;$("title").value=rec.title;
+      seeds=(rec.seeds||[]).slice();persist();window.scrollTo(0,0);say("Histoire ouverte : "+rec.title);
+    };
+    const x=document.createElement("button");x.className="sm del";x.textContent="Supprimer";
+    x.onclick=()=>{
+      if(x.dataset.sure){db.lib=db.lib.filter(y=>y.id!==rec.id);save();renderLib()}
+      else{x.dataset.sure="1";x.textContent="Confirmer"}
+    };
+    row.append(info,o,x);box.append(row);
+  });
+}
+$("save").onclick=()=>{
+  const text=$("story").value.trim();
+  if(!text){say("Rien à enregistrer.");return}
+  const t=$("title").value.trim()||text.split("\n")[0].slice(0,40)||"Sans titre";
+  const ex=db.lib.find(x=>x.title===t);
+  const rec={id:ex?ex.id:Date.now(),title:t,text:text,style:$("style").value,seeds:seeds.slice(),date:new Date().toLocaleDateString("fr-FR")};
+  if(ex)Object.assign(ex,rec);else db.lib.unshift(rec);
+  save();renderLib();say("Histoire enregistrée : "+t);
 };
 
 $("play").onclick=()=>{
@@ -124,7 +244,25 @@ $("pause").onclick=()=>{
 };
 $("next").onclick=()=>show(idx+1);
 $("prev").onclick=()=>show(Math.max(0,idx-1));
+$("redo").onclick=()=>{
+  seeds[idx]=Math.floor(Math.random()*90000)+1;
+  $("count").textContent=label()+" · nouvelle image…";
+  $("img").src=url(scenes[idx],idx);
+};
 $("close").onclick=stop;
+
+$("story").oninput=persist;
+$("style").oninput=persist;
+$("rate").oninput=persist;
+$("voice").onchange=persist;
+$("preset").onchange=()=>{$("style").value=$("preset").value;persist()};
+
+$("story").value=db.draft||"";
+$("style").value=db.style||$("preset").value;
+$("rate").value=db.rate;
+if(hasTTS){speechSynthesis.onvoiceschanged=loadVoices;loadVoices()}
+renderLib();meter();
+say("Application prête.");
 </script>
 </body>
 </html>
