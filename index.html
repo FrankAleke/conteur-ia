@@ -7,13 +7,14 @@
 <style>
 :root{--ink:#0e1a2b;--panel:#16263c;--line:#2a4060;--paper:#f3ead8;--mute:#a7b3c4;--ochre:#d6a23a;color-scheme:dark}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--ink);color:var(--paper);font:16px/1.5 system-ui,-apple-system,Roboto,sans-serif}
+html,body{margin:0;background:var(--ink);color:var(--paper);font:16px/1.5 system-ui,-apple-system,Roboto,sans-serif;overflow-x:hidden}
 main{max-width:640px;margin:0 auto;padding:20px 18px 48px}
 h1{font:700 30px/1.15 Georgia,"Times New Roman",serif;margin:8px 0 4px}
 h2{font:700 21px/1.2 Georgia,"Times New Roman",serif;margin:32px 0 6px}
 .lead,.mute,small{color:var(--mute)}
 .lead{margin:0 0 20px}
 label{display:block;font-weight:600;margin:16px 0 6px}
+textarea,input,select,button{min-width:0;max-width:100%}
 textarea,input,select{width:100%;background:var(--panel);color:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit}
 input[type=range]{padding:0}
 textarea{min-height:220px;resize:vertical;font-family:Georgia,serif;font-size:17px;line-height:1.55}
@@ -21,8 +22,10 @@ button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:14px 16p
 .go{background:var(--ochre);color:#1b1305}
 .alt{background:transparent;color:var(--paper);border:1px solid var(--line)}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.g2{grid-template-columns:1fr 1fr}
 .grid button{margin:0;padding:12px 6px;font-size:14px}
 #meter,#status{color:var(--mute);min-height:1.5em;margin:8px 0 0}
+#vinfo{font-size:14px;margin:6px 0 0}
 #extra{margin-top:12px;min-height:150px;font-size:15px}
 .row{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
 .info{flex:1;min-width:0}
@@ -33,11 +36,11 @@ button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:14px 16p
 #player{position:fixed;inset:0;background:#000;display:none;z-index:9}
 #player.on{display:block}
 #img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#sub{position:absolute;left:0;right:0;bottom:0;padding:70px 18px calc(128px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,rgba(0,0,0,.88) 40%);font:20px/1.45 Georgia,serif;text-shadow:0 1px 3px #000}
+#sub{position:absolute;left:0;right:0;bottom:0;padding:70px 18px calc(176px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,rgba(0,0,0,.88) 40%);font:20px/1.45 Georgia,serif;text-shadow:0 1px 3px #000}
 #bar{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}
 #bar button{margin:0;padding:11px 0;background:rgba(14,26,43,.92);color:var(--paper);flex:1 1 30%}
 #bar .w{flex:1 1 45%}
-#count{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:14px;background:rgba(0,0,0,.6);padding:4px 10px;border-radius:99px;font-size:14px}
+#count{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:14px;right:14px;width:fit-content;max-width:100%;background:rgba(0,0,0,.6);padding:4px 10px;border-radius:12px;font-size:14px}
 </style>
 </head>
 <body>
@@ -55,6 +58,11 @@ button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:14px 16p
     <button class="alt" id="copy">Copier</button>
     <button class="alt" id="more">Continuer</button>
   </div>
+  <div class="grid g2">
+    <button class="alt" id="imp">Importer un fichier</button>
+    <button class="alt" id="exp">Exporter le texte</button>
+  </div>
+  <input id="file" type="file" accept=".txt,.md,text/plain" hidden>
   <label for="preset">Style des images</label>
   <select id="preset">
     <option value="illustration cinématographique, lumière dramatique, très détaillée">Cinématographique</option>
@@ -65,8 +73,16 @@ button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:14px 16p
     <option value="gravure ancienne, encre noire sur papier jauni">Gravure ancienne</option>
   </select>
   <input id="style" aria-label="Style personnalisé" style="margin-top:8px">
+  <label for="pkey">Clé Pollinations (facultatif)</label>
+  <input id="pkey" type="password" autocomplete="off" placeholder="À remplir seulement si les images échouent">
+  <button class="alt" id="test">Tester les images</button>
   <label for="voice">Voix</label>
   <select id="voice"></select>
+  <p id="vinfo" class="mute"></p>
+  <div class="grid g2">
+    <button class="alt" id="tvoice">Tester la voix</button>
+    <button class="alt" id="svoice">Réglages de voix</button>
+  </div>
   <label for="rate">Vitesse de lecture</label>
   <input id="rate" type="range" min="0.6" max="1.4" step="0.05" value="0.95">
   <button class="go" id="play">Lire avec images et voix</button>
@@ -86,16 +102,22 @@ button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:14px 16p
     <button id="pause">Pause</button>
     <button id="next" aria-label="Scène suivante">›</button>
     <button id="redo" class="w">Autre image</button>
+    <button id="mypic" class="w">Ma photo</button>
+    <button id="expimg" class="w">Exporter l’image</button>
     <button id="close" class="w">Fermer</button>
   </div>
+  <input id="pic" type="file" accept="image/*" hidden>
 </div>
 <script>
 const $=id=>document.getElementById(id);
-let scenes=[],seeds=[],idx=0,playing=false,token=0,timer=0;
-const say=t=>{$("status").textContent=t};
+let scenes=[],seeds=[],custom={},idx=0,playing=false,token=0,timer=0;
+const say=t=>{$("status").textContent=t;if($("player").classList.contains("on"))$("count").textContent=t};
+const plug=n=>{const C=window.Capacitor;if(!C)return null;try{return (C.Plugins&&C.Plugins[n])||C.registerPlugin(n)}catch(e){return null}};
+let TTS=plug("TextToSpeech");
+const SHARE=plug("Share"),FS=plug("Filesystem");
 const hasTTS="speechSynthesis" in window;
 const KEY="conteur_ia_v2";
-let db={lib:[],draft:"",style:"",voice:"",rate:0.95};
+let db={lib:[],draft:"",style:"",voice:"",rate:0.95,pkey:""};
 try{Object.assign(db,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){say("Sauvegarde impossible sur cet appareil.")}};
 window.onerror=(m,src,l)=>{say("Erreur dans l’app : "+m+" (ligne "+l+")")};
@@ -116,46 +138,69 @@ function meter(){
   $("meter").textContent=split(t).length+" scènes · environ "+Math.max(1,Math.round(w/140))+" min de narration";
 }
 function persist(){
-  db.draft=$("story").value;db.style=$("style").value;db.voice=$("voice").value;db.rate=+$("rate").value;
+  db.draft=$("story").value;db.style=$("style").value;db.voice=$("voice").value;db.rate=+$("rate").value;db.pkey=$("pkey").value;
   save();meter();
 }
-const url=(s,i)=>"https://image.pollinations.ai/prompt/"+encodeURIComponent($("style").value+", "+s.slice(0,220))+"?width=720&height=1280&nologo=true&seed="+(seeds[i]||i+7);
+const url=(s,i)=>{
+  const p=encodeURIComponent($("style").value+", "+s.slice(0,220)),sd=seeds[i]||i+7,k=$("pkey").value.trim();
+  return k?"https://gen.pollinations.ai/image/"+p+"?key="+encodeURIComponent(k)+"&width=720&height=1280&seed="+sd+"&nologo=true"
+          :"https://image.pollinations.ai/prompt/"+p+"?width=720&height=1280&nologo=true&seed="+sd;
+};
+const src=(s,i)=>custom[i]||url(s,i);
 
-function loadVoices(){
-  if(!hasTTS)return;
-  const sel=$("voice"),list=speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith("fr"));
+async function loadVoices(){
+  const sel=$("voice");let list=[];
+  try{
+    if(TTS){const r=await TTS.getSupportedVoices();list=(r.voices||[]).map((v,i)=>({k:String(i),name:v.name||v.voiceURI||"Voix "+i,lang:v.lang||""}))}
+  }catch(e){TTS=null}
+  if(!TTS&&hasTTS)list=speechSynthesis.getVoices().map(v=>({k:v.name,name:v.name,lang:v.lang}));
+  const fr=list.filter(v=>v.lang.toLowerCase().replace("_","-").startsWith("fr"));
   sel.textContent="";
-  if(!list.length){const o=document.createElement("option");o.value="";o.textContent="Voix par défaut";sel.append(o);return}
-  list.forEach(v=>{const o=document.createElement("option");o.value=v.name;o.textContent=v.name;sel.append(o)});
-  if(list.some(v=>v.name===db.voice))sel.value=db.voice;
+  if(!fr.length){
+    const o=document.createElement("option");o.value="";o.textContent="Voix par défaut";sel.append(o);
+    $("vinfo").textContent=list.length?"Aucune voix française trouvée. Installe-en une avec « Réglages de voix ».":"Aucune voix détectée. Installe une voix avec « Réglages de voix ».";
+    return;
+  }
+  fr.forEach(v=>{const o=document.createElement("option");o.value=v.k;o.textContent=v.name+" ("+v.lang+")";sel.append(o)});
+  if(fr.some(v=>v.k===db.voice))sel.value=db.voice;
+  $("vinfo").textContent=fr.length+" voix française(s) · moteur "+(TTS?"du téléphone":"web");
 }
 
-function mute(){token++;clearTimeout(timer);if(hasTTS)speechSynthesis.cancel()}
+function mute(){token++;clearTimeout(timer);if(TTS)TTS.stop().catch(()=>{});if(hasTTS)speechSynthesis.cancel()}
 function stop(){playing=false;mute();$("player").classList.remove("on")}
-function speak(text,done){
+async function speak(text,done,my){
   clearTimeout(timer);
   const wait=()=>{timer=setTimeout(done,Math.max(3000,text.length*70))};
+  const rate=+$("rate").value||0.95,vk=$("voice").value;
+  if(TTS){
+    try{await TTS.stop()}catch(e){}
+    if(my!==token)return;
+    const o={text:text,lang:"fr-FR",rate:rate,pitch:1,volume:1};
+    if(vk!==""&&!isNaN(+vk))o.voice=+vk;
+    TTS.speak(o).then(done,e=>{say("Voix indisponible : "+(e&&e.message||e));wait()});
+    return;
+  }
   if(!hasTTS){wait();return}
   speechSynthesis.cancel();
   const u=new SpeechSynthesisUtterance(text);
-  u.lang="fr-FR";u.rate=+$("rate").value||0.95;
-  const v=speechSynthesis.getVoices().find(x=>x.name===$("voice").value);
+  u.lang="fr-FR";u.rate=rate;
+  const v=speechSynthesis.getVoices().find(x=>x.name===vk);
   if(v)u.voice=v;
   u.onend=done;u.onerror=wait;
   speechSynthesis.speak(u);
 }
 const label=()=>(idx+1)+" / "+scenes.length;
 $("img").onload=()=>{$("count").textContent=label()};
-$("img").onerror=()=>{$("count").textContent=label()+" · image indisponible, essaie Autre image"};
+$("img").onerror=()=>{$("count").textContent=label()+" · image indisponible (essaie Autre image)"};
 function show(i){
   if(i<0||i>=scenes.length){stop();return}
   idx=i;
   const my=++token,s=scenes[i];
-  $("img").src=url(s,i);
+  $("img").src=src(s,i);
   $("sub").textContent=s;
   $("count").textContent=label();
-  if(i+1<scenes.length)new Image().src=url(scenes[i+1],i+1);
-  if(playing)speak(s,()=>{if(my===token&&playing)show(i+1)});
+  if(i+1<scenes.length)new Image().src=src(scenes[i+1],i+1);
+  if(playing)speak(s,()=>{if(my===token&&playing)show(i+1)},my);
 }
 
 async function ai(q,ok){
@@ -173,7 +218,7 @@ async function ai(q,ok){
 $("write").onclick=()=>{
   const idea=$("story").value.trim();
   if(!idea){say("Écris d’abord une idée.");return}
-  ai("Écris en français une histoire captivante en 6 à 8 scènes de 2 à 3 phrases sur : "+idea+". Sépare les scènes par une ligne vide. Pas de titre, pas de numéros, pas de commentaire.",t=>{$("story").value=t});
+  ai("Écris en français une histoire captivante en 6 à 8 scènes de 2 à 3 phrases sur : "+idea+". Sépare les scènes par une ligne vide. Pas de titre, pas de numéros, pas de commentaire.",t=>{$("story").value=t;custom={}});
 };
 $("more").onclick=()=>{
   const cur=$("story").value.trim();
@@ -193,6 +238,52 @@ async function copy(t){
 $("copy").onclick=()=>{const t=$("story").value.trim();if(t)copy(t);else say("Rien à copier.")};
 $("extra").onclick=()=>copy($("extra").value);
 
+async function shareFile(name,data,isB64,title){
+  if(!FS||!SHARE){say("Le partage de fichiers n’est pas disponible ici.");return}
+  try{
+    const o={path:name,data:data,directory:"CACHE"};
+    if(!isB64)o.encoding="utf8";
+    const w=await FS.writeFile(o);
+    await SHARE.share({title:title,url:w.uri,dialogTitle:title});
+  }catch(e){say("Export impossible : "+(e&&e.message||e))}
+}
+$("exp").onclick=()=>{
+  const t=$("story").value.trim(),ti=$("title").value.trim();
+  if(!t){say("Rien à exporter.");return}
+  const name=(ti||"histoire").replace(/[^\w\-]+/g,"_").slice(0,40)||"histoire";
+  shareFile(name+".txt",(ti?ti+"\n\n":"")+t,false,"Mon histoire");
+};
+$("expimg").onclick=async()=>{
+  try{
+    const b=await (await fetch(src(scenes[idx],idx))).blob();
+    const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]);r.onerror=rej;r.readAsDataURL(b)});
+    await shareFile("scene-"+(idx+1)+".jpg",b64,true,"Scène "+(idx+1));
+  }catch(e){say("Image non exportée : "+(e&&e.message||e))}
+};
+$("imp").onclick=()=>$("file").click();
+$("file").onchange=e=>{
+  const f=e.target.files[0];
+  if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    $("story").value=String(r.result);custom={};
+    if(!$("title").value)$("title").value=f.name.replace(/\.[^.]+$/,"");
+    persist();say("Fichier importé : "+f.name);
+  };
+  r.onerror=()=>say("Lecture du fichier impossible.");
+  r.readAsText(f);
+  e.target.value="";
+};
+$("mypic").onclick=()=>$("pic").click();
+$("pic").onchange=e=>{
+  const f=e.target.files[0];
+  if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{custom[idx]=r.result;$("img").src=custom[idx]};
+  r.readAsDataURL(f);
+  e.target.value="";
+};
+
 function renderLib(){
   const box=$("lib");
   box.textContent="";
@@ -208,7 +299,7 @@ function renderLib(){
     const o=document.createElement("button");o.className="sm";o.textContent="Ouvrir";
     o.onclick=()=>{
       $("story").value=rec.text;$("style").value=rec.style||$("preset").value;$("title").value=rec.title;
-      seeds=(rec.seeds||[]).slice();persist();window.scrollTo(0,0);say("Histoire ouverte : "+rec.title);
+      seeds=(rec.seeds||[]).slice();custom={};persist();window.scrollTo(0,0);say("Histoire ouverte : "+rec.title);
     };
     const x=document.createElement("button");x.className="sm del";x.textContent="Supprimer";
     x.onclick=()=>{
@@ -228,6 +319,24 @@ $("save").onclick=()=>{
   save();renderLib();say("Histoire enregistrée : "+t);
 };
 
+async function testImage(){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),40000);
+  try{
+    const r=await fetch(url("a red apple on a wooden table",1),{signal:c.signal});
+    clearTimeout(t);
+    return "Images : réponse "+r.status+" ("+(r.headers.get("content-type")||"type inconnu")+")";
+  }catch(e){
+    clearTimeout(t);
+    return "Images : "+(e.name==="AbortError"?"aucune réponse après 40 secondes":"échec réseau ou accès refusé");
+  }
+}
+$("test").onclick=async()=>{say("Test des images en cours…");say(await testImage())};
+$("tvoice").onclick=()=>{mute();const my=token;say("Test de la voix…");speak("Bonjour, ceci est un test de la voix.",()=>say("Test de la voix terminé."),my)};
+$("svoice").onclick=async()=>{
+  if(TTS){try{await TTS.openInstall();return}catch(e){}}
+  say("Dans les réglages d’Android, cherche « Synthèse vocale » pour installer une voix française.");
+};
+
 $("play").onclick=()=>{
   scenes=split($("story").value.trim());
   if(!scenes.length){say("Écris ou colle une histoire d’abord.");return}
@@ -245,6 +354,7 @@ $("pause").onclick=()=>{
 $("next").onclick=()=>show(idx+1);
 $("prev").onclick=()=>show(Math.max(0,idx-1));
 $("redo").onclick=()=>{
+  delete custom[idx];
   seeds[idx]=Math.floor(Math.random()*90000)+1;
   $("count").textContent=label()+" · nouvelle image…";
   $("img").src=url(scenes[idx],idx);
@@ -253,14 +363,17 @@ $("close").onclick=stop;
 
 $("story").oninput=persist;
 $("style").oninput=persist;
+$("pkey").oninput=persist;
 $("rate").oninput=persist;
 $("voice").onchange=persist;
 $("preset").onchange=()=>{$("style").value=$("preset").value;persist()};
 
 $("story").value=db.draft||"";
 $("style").value=db.style||$("preset").value;
+$("pkey").value=db.pkey||"";
 $("rate").value=db.rate;
-if(hasTTS){speechSynthesis.onvoiceschanged=loadVoices;loadVoices()}
+loadVoices();
+if(hasTTS)speechSynthesis.onvoiceschanged=loadVoices;
 renderLib();meter();
 say("Application prête.");
 </script>
